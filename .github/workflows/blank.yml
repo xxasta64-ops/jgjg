@@ -1,4 +1,4 @@
-name: 3AMOO-SENSI IPA Builder
+name: 3AMOO-SENSI FAST BUILDER
 
 on:
   workflow_dispatch:
@@ -6,25 +6,26 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 20
 
     steps:
-      - name: Checkout Project
+      - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Extract Project ZIP
+      - name: Extract ZIP
         run: |
-          unzip -o 3AMOO-SENSI-BOOSTER-iOS16-Project.zip -d .
-          echo "Project extracted successfully!"
-          ls -la
+          unzip -oq 3AMOO-SENSI-BOOSTER-iOS16-Project.zip -d .
+          echo "Extraction completed"
 
-      - name: Setup Xcode
-        run: |
-          xcodebuild -version
-
-      - name: Build iOS App
+      - name: Build IPA
         run: |
           xcodebuild \
             -project 3AMOO-SENSI-BOOSTER/3AMOO-SENSI-BOOSTER.xcodeproj \
@@ -33,18 +34,21 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+            build \
+            -quiet
 
-      - name: Create IPA
+      - name: Package IPA
         run: |
           mkdir -p Payload
+
           cp -R build/Build/Products/Release-iphoneos/3AMOO-SENSI-BOOSTER.app Payload/
-          zip -r 3AMOO-SENSI-BOOSTER.ipa Payload
+
+          zip -qr 3AMOO-SENSI-BOOSTER.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: 3AMOO-SENSI-BOOSTER-IPA
           path: 3AMOO-SENSI-BOOSTER.ipa
+          compression-level: 0
+          retention-days: 3
